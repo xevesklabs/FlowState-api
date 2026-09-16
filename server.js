@@ -24,7 +24,14 @@ const apiLimiter = rateLimit({
 
 // Security & Utility Middleware
 app.use(helmet());
-app.use(cors());
+
+// Restrict CORS to trusted origins (marketing site + local dev)
+app.use(cors({
+  origin: ['https://flowstate.xevesk.com', 'http://localhost:5173', 'http://localhost:1420'],
+  methods: ['GET', 'POST'],
+  credentials: true
+}));
+
 app.use(express.json());
 app.use(morgan('dev'));
 
