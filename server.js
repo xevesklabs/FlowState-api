@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const Telemetry = require('./models/Telemetry');
@@ -11,11 +12,24 @@ const Download = require('./models/Download');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// --- RATE LIMITING ---
+// Protects the API against brute-force, spam, and basic DDoS
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per 15 mins
+  message: { error: 'Too many requests from this IP, please try again after 15 minutes' },
+  standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
+  legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+});
+
 // Security & Utility Middleware
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use(morgan('dev'));
+
+// Apply the rate limiter to all /api/ routes
+app.use('/api/', apiLimiter);
 
 // --- MONGODB CONNECTION ---
 if (process.env.MONGO_URI) {
@@ -47,9 +61,22 @@ app.post('/api/telemetry/ping', async (req, res) => {
   }
 });
 
-// 2. Download Tracker
+// --- GITHUB RELEASES CONFIG ---
+// TODO: Paste your actual GitHub Release asset URLs here once uploaded
+const RELEASE_URLS = {
+  windows: 'https://github.com/xevesklabs/FlowState/releases/download/v0.1.0/FlowState_0.1.0_x64-setup.exe',
+  mac:     'https://github.com/xevesklabs/FlowState/releases/download/v0.1.0/FlowState_0.1.0_aarch64.dmg',
+  linux:   'https://github.com/xevesklabs/FlowState/releases/download/v0.1.0/FlowState_0.1.0_amd64.AppImage'
+};
+
+// 2. Download Tracker & Asset Redirection
 app.get('/api/downloads/:platform', async (req, res) => {
-  const { platform } = req.params;
+  const platform = req.params.platform.toLowerCase();
+  const downloadUrl = RELEASE_URLS[platform];
+
+  if (!downloadUrl) {
+    return res.status(404).json({ error: 'Unsupported platform' });
+  }
 
   try {
     if (mongoose.connection.readyState === 1) {
@@ -61,8 +88,8 @@ app.get('/api/downloads/:platform', async (req, res) => {
       );
     }
     
-    // Redirect to dummy file (or later to actual release URL like GitHub releases)
-    res.redirect(`https://xevesk.com/downloads/flowstate-${platform}-latest.exe`);
+    // Redirect the user directly to the GitHub Release file download
+    res.redirect(downloadUrl);
   } catch (error) {
     console.error('Error updating download tracker:', error);
     res.status(500).json({ error: 'Server error' });
