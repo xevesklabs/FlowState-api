@@ -52,14 +52,16 @@ app.get('/api/downloads/:platform', async (req, res) => {
   const { platform } = req.params;
 
   try {
-    // Increment download count in MongoDB (creates it if it doesn't exist)
-    await Download.findOneAndUpdate(
-      { platform },
-      { $inc: { count: 1 }, $set: { lastDownloaded: Date.now() } },
-      { upsert: true, new: true }
-    );
+    if (mongoose.connection.readyState === 1) {
+      // Increment download count in MongoDB
+      await Download.findOneAndUpdate(
+        { platform },
+        { $inc: { count: 1 }, $set: { lastDownloaded: Date.now() } },
+        { upsert: true, new: true }
+      );
+    }
     
-    // Temporary redirect to dummy file
+    // Redirect to dummy file (or later to actual release URL like GitHub releases)
     res.redirect(`https://xevesk.com/downloads/flowstate-${platform}-latest.exe`);
   } catch (error) {
     console.error('Error updating download tracker:', error);
@@ -67,7 +69,24 @@ app.get('/api/downloads/:platform', async (req, res) => {
   }
 });
 
-// 3. Health Check endpoint
+// 3. Stats Tracker
+app.get('/api/stats', async (req, res) => {
+  try {
+    // Return mock data for local dev if DB is not connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(200).json({ totalDownloads: 1420 });
+    }
+
+    const allDownloads = await Download.find({});
+    const totalDownloads = allDownloads.reduce((sum, doc) => sum + doc.count, 0);
+    res.status(200).json({ totalDownloads });
+  } catch (error) {
+    console.error('Error fetching stats:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// 4. Health Check endpoint
 app.get('/health', (req, res) => {
   res.status(200).json({ 
     status: 'OK', 
