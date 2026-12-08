@@ -25,9 +25,16 @@ const apiLimiter = rateLimit({
 // Security & Utility Middleware
 app.use(helmet());
 
-// Restrict CORS to trusted origins (marketing site + local dev)
+// Restrict CORS to trusted origins (marketing site, local dev, and Tauri webviews)
 app.use(cors({
-  origin: ['https://flowstate.xevesk.com', 'http://localhost:5173', 'http://localhost:1420'],
+  origin: [
+    'https://flowstate.xevesk.com',
+    'http://localhost:5173',
+    'http://localhost:1420',
+    'http://tauri.localhost',
+    'https://tauri.localhost',
+    'tauri://localhost'
+  ],
   methods: ['GET', 'POST'],
   credentials: true
 }));
