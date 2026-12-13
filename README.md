@@ -4,9 +4,10 @@ Lightweight telemetry and download tracking API for the **FlowState** desktop pr
 
 * **Live API:** Deployed on Render (`https://flowstate-api-x8bf.onrender.com`)
 * **Website:** [flowstate.xevesk.com](https://flowstate.xevesk.com)
-* **Desktop App:** [github.com/xevesklabs/FlowState](https://github.com/xevesklabs/FlowState)
+* **Desktop Source:** [github.com/xevesklabs/FlowState-Private](https://github.com/xevesklabs/FlowState-Private)
+* **Desktop Releases:** [github.com/xevesklabs/FlowState-Releases](https://github.com/xevesklabs/FlowState-Releases)
 
-> User productivity data (tasks, notes, habits, Pomodoro sessions) stays strictly local on the user's device inside IndexedDB and is never sent to this API.
+> **API vs. Desktop Persistence Separation:** User productivity data (tasks, notes, habits, Focus sessions, entity links, theme profiles, workspace layouts) stays strictly local on the user's device inside Rust-managed SQLite (`flowstate.db`) and is **never** sent to or stored by this API. The desktop app depends on this API only for optional anonymous launch telemetry pings (`POST /api/telemetry/ping`).
 
 ---
 
@@ -73,3 +74,12 @@ npm start       # Runs node server.js (used by Render)
 * **Start Command:** `npm start`
 * **Health Check Path:** `/health`
 * **Environment Variables:** Set `MONGO_URI` (and optionally `PORT`), and ensure MongoDB Atlas Network Access permits Render's outbound connections.
+
+---
+
+## Current Status & Known Limitations
+
+* **Testing:** `package.json` does not currently include automated unit/integration tests or a linter script; route behavior is validated manually or via local requests (`GET /health`, `GET /api/stats`).
+* **Authentication:** Public endpoints without user accounts (no user PII or workspace data is handled); `/api/*` relies on IP-based rate limiting and explicit origin CORS allowlisting.
+* **Local Fallback:** When `MONGO_URI` is unset or disconnected locally, `/api/stats` returns `{ totalDownloads: 1420 }` and `/api/downloads/:platform` skips the MongoDB write while still redirecting.
+* **Download Redirect Targets:** `RELEASE_URLS` in `server.js` currently point to `https://github.com/xevesklabs/FlowState/releases/download/v0.1.0/...` and should be updated once installers are published to `xevesklabs/FlowState-Releases`.
