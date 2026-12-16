@@ -26,7 +26,7 @@ Lightweight telemetry and download tracking API for the **FlowState** desktop pr
 |---|---|---|
 | `GET` | `/health` | Health check returning `{ status: 'OK', dbConnected: boolean }`. |
 | `GET` | `/api/stats` | Returns `{ totalDownloads }` summed from MongoDB (`1420` fallback when DB is disconnected locally). |
-| `GET` | `/api/downloads/:platform` | Increments the platform download count (`windows`, `mac`, `linux`) in MongoDB and redirects to the corresponding GitHub Release asset. |
+| `GET` | `/api/downloads/:platform` | Increments the platform download count (`windows` for v1.0.0; non-Windows returns 404 until v2) in MongoDB and redirects to the corresponding GitHub Release asset. |
 | `POST` | `/api/telemetry/ping` | Records an anonymous app telemetry event (`{ clientId, appVersion, platform, event }`); requires `clientId`. |
 
 ---
@@ -82,4 +82,4 @@ npm start       # Runs node server.js (used by Render)
 * **Testing:** `package.json` does not currently include automated unit/integration tests or a linter script; route behavior is validated manually or via local requests (`GET /health`, `GET /api/stats`).
 * **Authentication:** Public endpoints without user accounts (no user PII or workspace data is handled); `/api/*` relies on IP-based rate limiting and explicit origin CORS allowlisting.
 * **Local Fallback:** When `MONGO_URI` is unset or disconnected locally, `/api/stats` returns `{ totalDownloads: 1420 }` and `/api/downloads/:platform` skips the MongoDB write while still redirecting.
-* **Download Redirect Targets:** `RELEASE_URLS` in `server.js` currently point to `https://github.com/xevesklabs/FlowState/releases/download/v0.1.0/...` and should be updated once installers are published to `xevesklabs/FlowState-Releases`.
+* **Download Redirect Targets:** `RELEASE_URLS.windows` in `server.js` targets `https://github.com/xevesklabs/FlowState-Releases/releases/download/v1.0.0/FlowState_1.0.0_x64-setup.exe`. Non-Windows targets return `404 { error: 'Unsupported platform' }` until v2 releases are published.

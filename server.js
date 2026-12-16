@@ -76,11 +76,8 @@ app.post('/api/telemetry/ping', async (req, res) => {
 });
 
 // --- GITHUB RELEASES CONFIG ---
-// TODO: Paste your actual GitHub Release asset URLs here once uploaded
 const RELEASE_URLS = {
-  windows: 'https://github.com/xevesklabs/FlowState/releases/download/v0.1.0/FlowState_0.1.0_x64-setup.exe',
-  mac:     'https://github.com/xevesklabs/FlowState/releases/download/v0.1.0/FlowState_0.1.0_aarch64.dmg',
-  linux:   'https://github.com/xevesklabs/FlowState/releases/download/v0.1.0/FlowState_0.1.0_amd64.AppImage'
+  windows: 'https://github.com/xevesklabs/FlowState-Releases/releases/download/v1.0.0/FlowState_1.0.0_x64-setup.exe'
 };
 
 // 2. Download Tracker & Asset Redirection
